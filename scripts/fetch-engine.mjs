@@ -1,0 +1,38 @@
+// Fetches the pwsh-engine release tarball and extracts dist/ into
+// frontend/public/pwsh-engine/.
+//
+// Environment variables:
+//   PWSH_ENGINE_VERSION  release tag to fetch (default: v0.1.0)
+//   PWSH_ENGINE_DIR      local pwsh-engine checkout/build to copy from
+//                        instead of downloading (development override)
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const dest = join(root, "frontend", "public", "pwsh-engine");
+const version = process.env.PWSH_ENGINE_VERSION ?? "v0.1.0";
+const localDir = process.env.PWSH_ENGINE_DIR;
+
+rmSync(dest, { recursive: true, force: true });
+mkdirSync(dest, { recursive: true });
+
+if (localDir) {
+  const dist = join(localDir, "dist");
+  if (!existsSync(dist)) {
+    throw new Error(`PWSH_ENGINE_DIR has no dist/: ${localDir} (build it first)`);
+  }
+  cpSync(dist, dest, { recursive: true });
+  console.log(`copied local engine from ${dist}`);
+} else {
+  const url = `https://github.com/m4tu71/pwsh-engine/releases/download/${version}/pwsh-engine-${version}.tar.gz`;
+  const tarball = join(root, "frontend", "public", `pwsh-engine-${version}.tar.gz`);
+  console.log(`downloading ${url}`);
+  execFileSync("curl", ["-fL", "-o", tarball, url], { stdio: "inherit" });
+  execFileSync("tar", ["-xzf", tarball, "-C", dest, "--strip-components=2", "pwsh-engine/dist"], {
+    stdio: "inherit",
+  });
+  rmSync(tarball, { force: true });
+  console.log(`extracted pwsh-engine ${version} to ${dest}`);
+}
