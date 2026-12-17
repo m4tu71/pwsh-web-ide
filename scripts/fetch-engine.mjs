@@ -6,7 +6,13 @@
 //   PWSH_ENGINE_DIR      local pwsh-engine checkout/build to copy from
 //                        instead of downloading (development override)
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,6 +20,21 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dest = join(root, "frontend", "public", "pwsh-engine");
 const version = process.env.PWSH_ENGINE_VERSION ?? "v0.1.2";
 const localDir = process.env.PWSH_ENGINE_DIR;
+
+// fs.cpSync crashes Node with STATUS_ACCESS_VIOLATION on Windows
+// (observed with Node v22.23.4), so copy per file instead.
+function copyTree(source, destination) {
+  mkdirSync(destination, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, entry.name);
+    const to = join(destination, entry.name);
+    if (entry.isDirectory()) {
+      copyTree(from, to);
+    } else if (entry.isFile() || entry.isSymbolicLink()) {
+      copyFileSync(from, to);
+    }
+  }
+}
 
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
@@ -23,7 +44,7 @@ if (localDir) {
   if (!existsSync(dist)) {
     throw new Error(`PWSH_ENGINE_DIR has no dist/: ${localDir} (build it first)`);
   }
-  cpSync(dist, dest, { recursive: true });
+  copyTree(dist, dest);
   console.log(`copied local engine from ${dist}`);
 } else {
   const url = `https://github.com/m4tu71/pwsh-engine/releases/download/${version}/pwsh-engine-${version}.tar.gz`;
