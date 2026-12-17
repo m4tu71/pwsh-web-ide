@@ -2,7 +2,7 @@
 // frontend/public/pwsh-engine/.
 //
 // Environment variables:
-//   PWSH_ENGINE_VERSION  release tag to fetch (default: v0.1.1)
+//   PWSH_ENGINE_VERSION  release tag to fetch (default: v0.1.2)
 //   PWSH_ENGINE_DIR      local pwsh-engine checkout/build to copy from
 //                        instead of downloading (development override)
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dest = join(root, "frontend", "public", "pwsh-engine");
-const version = process.env.PWSH_ENGINE_VERSION ?? "v0.1.1";
+const version = process.env.PWSH_ENGINE_VERSION ?? "v0.1.2";
 const localDir = process.env.PWSH_ENGINE_DIR;
 
 rmSync(dest, { recursive: true, force: true });
